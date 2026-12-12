@@ -1,0 +1,107 @@
+# tokusatsu-blender-skill
+
+<p align="center"><b>English</b> | <a href="README.zh-CN.md">简体中文</a></p>
+
+An AI Agent Skill (`SKILL.md` + anatomy checklists + Blender QA scripts) for modeling, rigging, animating, and Unity-exporting **Tokusatsu props, transforming henshin items, weapons, helmets, and full-body suits** (*Kamen Rider*, *Super Sentai*, *Ultraman*) in headless **Blender (5.x compatible)**.
+
+Works with **Antigravity**, **Codex**, **Claude Code**, **Cursor**, and any coding agent that supports `SKILL.md` and Python execution.
+
+---
+
+## Showcase
+
+### 1. Shinken Red Full-Body Suit (Equipped with Shinkenmaru & Shodouphone)
+> **Model used:** `GPT 6.3 Astra` — full-body suit proportions, realistic fabric creases, continuous 10-finger gloves, quad topology & Unity Humanoid rigging QA (`assets/anatomy/full_suit.md` + `assets/rig_qa.py`).
+
+<p align="center">
+  <img src="gallery/shinkenred_wire.jpg" width="32%" alt="Shinken Red Full-Body Quad Wireframe" />
+  <img src="gallery/shinkenred_front.jpg" width="32%" alt="Shinken Red Full-Body Front 3/4" />
+  <img src="gallery/shinkenred_back.jpg" width="32%" alt="Shinken Red Full-Body Back 3/4" />
+</p>
+
+### 2. Shinkenmaru (Memorial Edition) — 3-View Gate → Quad Hard-Surface → Unity 2K Flat + Normal
+<p align="center">
+  <img src="gallery/shinkenmaru_triview.jpg" width="46%" alt="Shinkenmaru Orthographic 3-View" />
+  <img src="gallery/shinkenmaru_hilt_wire.png" width="26%" alt="Shinkenmaru True-Quad Wireframe" />
+  <img src="gallery/shinkenmaru_disk_hd.png" width="26%" alt="Shinkenmaru HD Hiden Disk" />
+</p>
+
+### 3. Shodouphone (Memorial Edition) — 3-Mode Transformable Prop + 3 Unity Animation Clips + 4K Textures
+<p align="center">
+  <img src="gallery/shodouphone_triview.jpg" width="38%" alt="Shodouphone 5-View Turnaround" />
+  <img src="gallery/shodouphone_open.png" width="19%" alt="Open Phone Mode" />
+  <img src="gallery/shodouphone_transform.png" width="19%" alt="Mid-Transform Simultaneous" />
+  <img src="gallery/shodouphone_brush.png" width="19%" alt="Calligraphy Brush Mode" />
+</p>
+
+---
+
+## Why This Skill?
+
+Generic 3D scripting prompts often produce chunky DX-toy proportions, blind-guessed coordinates, messy boolean triangles, broken normal maps, or non-working FBX animations. **`tokusatsu-blender-skill`** enforces an engineering-grade 6-stage pipeline tailored to Tokusatsu industrial design:
+
+1. **Stage 0 — Spec & Proportion Lock**: Defaults to **CSM / Memorial Edition / Suit-Prop realistic proportions** and **PC/Console game-ready budgets** (5k–15k tris for props, 8k–20k tris for drivers/helmets), routing to category anatomy checklists.
+2. **Stage 1 — Mandatory Orthographic 3-View Confirmation Gate**: Never blind-models from perspective promo photos. Generates (or adopts user-supplied) strictly flat, aligned orthographic 3-view / multi-mode turnaround sheets and **waits for user approval** before touching Blender.
+3. **Stage 2 — Pixel-Calibrated Proportions**: Measures exact real-world dimensions, thicknesses, and pivot axes directly from the confirmed 3-view sheet.
+4. **Stage 3 & 4 — Layered Hard-Surface Modeling & Automated QA**:
+   - Builds watertight, quad-dominant meshes with real hard-surface chamfers and zero N-gons / zero non-manifold edges.
+   - Audits every build with `assets/tokusatsu_qa.py` and renders **true-quad wireframes** (via temporary wireframe cages, avoiding `ShaderNodeWireframe` triangulation diagonals).
+   - For full-body suits & articulated characters, enforces `assets/anatomy/full_suit.md` + `assets/rig_qa.py` (Unity 4-bone skin weight audit + `BVHTree` pose self-intersection check).
+5. **Stage 5 — Unity-Ready UV, Flat BaseColor & OpenGL Normal Baking**:
+   - Splits UV seams along color/hard-edge boundaries with `rotate=False` packing to eliminate diagonal stair-step aliasing, with texel-density boost on UI/text/emblem zones.
+   - Bakes **pure flat unlit BaseColor** (`EMIT` + `Standard`, zero baked PBR/glare) so you can rebuild shaders cleanly in Unity.
+   - Bakes **artifact-free Unity OpenGL (`+Y`) Tangent-Space Normal Maps** using Cycles `ShaderNodeBevel` (eliminating thin-blade ray-miss stripes).
+   - Exports verified Unity FBX/GLB with rigid Armature skinning and multi-clip NLA animations.
+
+---
+
+## Quick Install
+
+### Antigravity / Codex (Workspace-local)
+```bash
+git clone https://github.com/MaverickChou/tokusatsu-blender-skill.git .agents/skills/tokusatsu-blender-skill
+```
+
+### Antigravity (Global)
+```bash
+# Windows
+git clone https://github.com/MaverickChou/tokusatsu-blender-skill.git "%USERPROFILE%\.gemini\config\skills\tokusatsu-blender-skill"
+
+# macOS / Linux
+git clone https://github.com/MaverickChou/tokusatsu-blender-skill.git ~/.gemini/config/skills/tokusatsu-blender-skill
+```
+
+### Claude Code / Cursor
+Drop the cloned folder into `.claude/skills/tokusatsu-blender-skill` or `.cursor/skills/tokusatsu-blender-skill`.
+
+---
+
+## Repository Structure
+
+```text
+tokusatsu-blender-skill/
+├── SKILL.md                              # Core 6-stage workflow & rules
+├── README.md                             # English documentation
+├── README.zh-CN.md                       # Chinese documentation
+├── LICENSE                               # MIT License
+├── gallery/                              # Showcase renders (Shinkenmaru & Shodouphone)
+└── assets/
+    ├── triview_prompt_templates.md       # Orthographic 3-view prompt templates
+    ├── tokusatsu_qa.py                   # Topology audit & true-quad wireframe renderer
+    ├── rig_qa.py                         # Unity 4-weight skinning & BVH self-intersection QA
+    └── anatomy/
+        ├── weapons.md                    # Sentai / Rider swords & weapons checklist
+        ├── belts_drivers.md              # Kamen Rider drivers & belts checklist
+        ├── ultraman_items.md             # Ultraman henshin items & bracelets checklist
+        ├── helmets_armor.md              # Helmets, visors, compound eyes & armor checklist
+        └── full_suit.md                  # Full-body suit proportions, creases & Humanoid rigging QA
+```
+
+## Requirements
+
+- **Blender 5.x** (tested on Blender 5.3.1; headless CLI via `blender --background --python ...`)
+- Optional: An image generation tool/subagent for Stage 1 orthographic 3-view generation (or supply your own 3-view reference sheet)
+
+## License
+
+MIT — see [LICENSE](LICENSE).
