@@ -34,6 +34,13 @@ Works with **Antigravity**, **Codex**, **Claude Code**, **Cursor**, and any codi
   <img src="gallery/shodouphone_brush.png" width="19%" alt="Calligraphy Brush Mode" />
 </p>
 
+### 4. Helmet wireframe study — brow extensions, layered fins and segmented braids
+
+<p align="center">
+<img src="gallery/helmet_wire_front.png" width="47%" alt="Front · 正面" />
+<img src="gallery/helmet_wire_angle.png" width="48%" alt="Three-quarter · 斜侧面" />
+</p>
+
 ---
 
 ## Why This Skill?

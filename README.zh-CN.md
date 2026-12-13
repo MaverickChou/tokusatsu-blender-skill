@@ -34,6 +34,13 @@
   <img src="gallery/shodouphone_brush.png" width="19%" alt="毛笔变身态" />
 </p>
 
+### 4. 头雕白模线框对照 · 眉形前辫、分层侧翼与分节后辫
+
+<p align="center">
+<img src="gallery/helmet_wire_front.png" width="47%" alt="Front · 正面" />
+<img src="gallery/helmet_wire_angle.png" width="48%" alt="Three-quarter · 斜侧面" />
+</p>
+
 ---
 
 ## 核心特性
