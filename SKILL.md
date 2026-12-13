@@ -5,7 +5,8 @@ description: >-
   (假面骑士), Super Sentai (超级战队), Ultraman (奥特曼), transformation belts/drivers, weapons,
   henshin items, and helmets/armor. Enforces an orthographic 3-view generation + user
   confirmation gate before modeling, pixel-calibrated proportions, layered hard-surface
-  construction, game-ready quad topology QA, and silhouette overlay verification.
+  construction, game-ready topology QA, silhouette overlays, segmented hair, rig fitting,
+  Modular Avatar outfits, and Blender to Unity animation checks.
   Local Blender path: J:\SteamLibrary\steamapps\common\Blender\blender.exe.
 ---
 
@@ -15,10 +16,17 @@ description: >-
 
 ---
 
+## 续作与返修
+
+- 先看当前任务范围。用户要求只看、暂停或先做头部时，停在指定阶段。仅维护 Skill 时不改工程。已确认的参考可直接用于局部修订。新增实拍以能看清的部分为准，保留其余已确认设计，标记推测部位。
+- 打开用户指定的最新保存版，先记录文件、对象、修改器、形态键、材质槽和绑定。用户手改后，禁止直接重跑旧生成脚本覆盖成果。另存副本，材质预览前后比对基础坐标、面连接、UV 和形态键。若要求保留网格，形体适配优先用独立形态键，导出时只在副本烘焙。
+- 头部、复眼、非对称侧翼、鳞纹辫和动骨预留读 [头盔与装甲](assets/anatomy/helmets_armor.md)。皮套、变身换装、MA 和手势读 [全身角色](assets/anatomy/full_suit.md)。扣盖、腰包和单骨动作读 [腰带](assets/anatomy/belts_drivers.md)。
+- 收到圈图时先复现同一版本、同一视角和姿势，逐圈对应到对象。区分轮廓偏差、遮挡、穿插、明暗假缝和真实断口。用同机位前后对比交付。只报告实测范围，记清未验证平台。用户要求更新 Skill 时，把可复用方法写进相应章节，替换冲突旧规则，避免把单个角色的数值设成通用要求。
+
 ## 核心铁律（不可跳过）
 
 1. **三视图先行与用户确认闸门（Mandatory Gate）**：
-   任何特摄建模任务，**禁止直接看透视宣传图盲写坐标建模**。必须先在 Stage 1 取得**标准正交三视图（Orthographic 3-View Sheet）**并交由用户确认；**未获用户明确确认前，严禁进入 Blender 建模**。
+   新建模型或更换整体形态时，**禁止直接看透视宣传图盲写坐标建模**。必须先在 Stage 1 取得**标准正交三视图（Orthographic 3-View Sheet）**并交由用户确认；**未获用户明确确认前，严禁进入 Blender 建模**。
 2. **量化比例标定，禁止凭感觉猜尺寸**：
    三视图确认后，必须按三视图的像素比例建立各部件的精确相对尺寸表（宽度、厚度、护手展开角、核心件直径、分件起止高度），再编写 `bpy` 脚本。
 3. **三层造型原则（杜绝“光面基础几何体硬拼”）**：
@@ -87,7 +95,7 @@ description: >-
    - 正交三视图白模（全身角色用 Front / Side / Back，其他按已确认视图）
    - 3/4 英雄透视白模 + 关键机械区特写白模
    - **真四边线框图**（使用临时 `WIREFRAME` modifier 线框笼渲染，**禁止用 `ShaderNodeWireframe`**，因为后者会把四边面强行画出三角对角线）
-3. **自查与迭代**：必须用 `read_file` 亲眼检查所有渲染图，与 Stage 1 确认的三视图逐项核对剪影、厚度、分件衔接与穿插问题；发现缝隙、比例偏差或造型僵硬时必须先修正重渲再交付。
+3. **自查与迭代**：用可显示图像的工具逐张查看渲染图，与 Stage 1 确认的三视图逐项核对剪影、厚度、分件衔接与穿插问题；发现缝隙、比例偏差或造型僵硬时必须先修正重渲再交付。
 全身皮套须执行 `assets/anatomy/full_suit.md` 的复查表，提交同尺度轮廓对照及领口、佩挂件、受力褶皱的斜视近景。检查结构和布料后再判定白模通过。
 
 4. **资产导出**：输出 `.blend`、`.glb`、`.fbx` 以及可视化预览报告。
