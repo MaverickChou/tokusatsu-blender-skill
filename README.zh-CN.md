@@ -2,7 +2,7 @@
 
 <p align="center"><a href="README.md">English</a> | <b>简体中文</b></p>
 
-专用于**假面骑士、超级战队、奥特曼**等特摄题材的 AI Agent Blender 建模技能包（`SKILL.md` + 品类解剖清单 + 拓扑/绑定质检脚本），覆盖**变身器、驱动器腰带、可变形联动道具、专属武器、头盔硬甲与全身皮套角色**，面向 **PC/主机游戏精度** 与 **Unity 引擎无缝交付**。
+专用于**假面骑士、超级战队、奥特曼**等特摄题材的 AI Agent Blender 建模技能包（`SKILL.md` + 品类解剖清单 + 拓扑/绑定质检脚本），覆盖**变身器、驱动器腰带、可变形联动道具、专属武器、头盔硬甲与全身皮套角色**，面向 **PC/主机游戏精度** 与 **Unity 引擎交付流程**。
 
 原生适配 **Antigravity**、**Codex**、**Claude Code**、**Cursor** 等支持 `SKILL.md` 的 AI 编程助手。
 
@@ -52,15 +52,27 @@
 ## 核心特性
 
 1. **强制「正交三视图确认闸门」（Stage 1）**：严禁直接看透视宣传图盲猜坐标。开工先产出（或沿用用户指定的）零透视正交三视图/多形态对照图，**经用户确认后才进入 Blender 建模**。
-2. **CSM / 剧中皮套写实比例 + PC/主机面数预算**：拒绝肥厚缩水的 DX 玩具比例，按像素标定精确尺寸，采用「大剪影 → 装甲分层/机械联动 → 硬表面倒角/分模线」三层造型原则。
-3. **游戏级拓扑与真四边线框质检（`assets/tokusatsu_qa.py`）**：强制 `0 N-gon`、`0 非流形边`、`0 孤立顶点`，使用临时线框笼渲染**真四边拓扑线框**（避免 `ShaderNodeWireframe` 强制画出三角对角线）。
+2. **CSM / 剧中皮套写实比例 + PC/主机面数预算**：拒绝肥厚缩水的 DX 玩具比例，按像素估计相对比例，采用「大剪影 → 装甲分层/机械联动 → 硬表面倒角/分模线」三层造型原则。
+3. **游戏级拓扑与真四边线框质检（`assets/tokusatsu_qa.py`）**：区分封闭实体和有意开边的衣料，使用临时线框笼渲染**真四边拓扑线框**（避免 `ShaderNodeWireframe` 强制画出三角对角线）。
 4. **全身皮套与 Unity Humanoid 绑定复查（`assets/anatomy/full_suit.md` + `assets/rig_qa.py`）**：支持手套十指连续拓扑、肩线/腋下/胸章多姿态复查、Unity 4 权重上限审计与 `BVHTree` 姿态自相交穿模检测。
-5. **Unity 专用 4K 防锯齿纯色贴图 + 无畸变 OpenGL (`+Y`) 法线（Stage 5）**：
-   - 按色块与硬边切 UV Seam + `rotate=False` 打包，彻底消除斜向阶梯锯齿，并对屏幕/按键/徽章文字区自动提高 UV 纹素密度；
-   - `EMIT` + `Standard` 烘焙 100% 纯平无光照 BaseColor（无 PBR 残留），方便进 Unity 重做材质；
-   - Cycles `ShaderNodeBevel` 直接烘焙 Unity 原生 OpenGL (`+Y`) 切线空间法线，彻底避免薄刀身/窄件射穿条纹。
+5. **Unity 专用 4K 纯色贴图 + OpenGL (`+Y`) 法线（Stage 5）**：
+   - 需要保留已有 UV 方向时用 rotate=False，另查分辨率、扩边和锯齿。
+   - 自发光烘焙后核对底色与原始色值。
+   - Cycles `ShaderNodeBevel` 直接烘焙 Unity 原生 OpenGL (`+Y`) 切线空间法线，在目标引擎复核接缝与条纹。
 
 ---
+
+## QA 回归测试
+
+在仓库根目录用独立 Blender 进程运行。测试会重置当前场景。
+
+    blender --background --factory-startup --python-exit-code 1 --python tests/blender_qa.py
+
+本地测试环境为 Windows Blender 5.3.1。Linux Blender 5.0.0 的结果以 [CI 记录](https://github.com/MaverickChou/tokusatsu-blender-skill/actions/workflows/qa.yml) 为准。测试在内存中生成场景并实际调用 Cycles 渲染。Unity 导入和动作播放需要单独验证。
+
+- audit_topology 默认检查封闭实体。经确认的单层衣料可传 allow_boundary=True。此选项会豁免所有边界，包括意外裂口，需复查边界数。
+- self_hits 排除共享顶点的面。pair_hits(a, b) 返回当前帧世界空间中相交的求值网格面编号对。接触不一定是穿模，完全包裹可能漏检。
+- check_landmarks 对比正侧背关键点的归一化纵坐标，默认容差为锚点高度的 2%。无法据此确认真实尺度或深度。[查看测试输入和预期输出](tests/blender_qa.py)。
 
 ## 快速安装
 

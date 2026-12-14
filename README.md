@@ -2,7 +2,7 @@
 
 <p align="center"><b>English</b> | <a href="README.zh-CN.md">简体中文</a></p>
 
-An AI Agent Skill (`SKILL.md` + anatomy checklists + Blender QA scripts) for modeling, rigging, animating, and Unity-exporting **Tokusatsu props, transforming henshin items, weapons, helmets, and full-body suits** (*Kamen Rider*, *Super Sentai*, *Ultraman*) in headless **Blender (5.x compatible)**.
+An AI Agent Skill (`SKILL.md` + anatomy checklists + Blender QA scripts) for modeling, rigging, animating, and Unity-exporting **Tokusatsu props, transforming henshin items, weapons, helmets, and full-body suits** (*Kamen Rider*, *Super Sentai*, *Ultraman*) in headless **Blender**.
 
 Works with **Antigravity**, **Codex**, **Claude Code**, **Cursor**, and any coding agent that supports `SKILL.md` and Python execution.
 
@@ -55,18 +55,30 @@ Generic 3D scripting prompts often produce chunky DX-toy proportions, blind-gues
 
 1. **Stage 0 — Spec & Proportion Lock**: Defaults to **CSM / Memorial Edition / Suit-Prop realistic proportions** and **PC/Console game-ready budgets** (5k–15k tris for props, 8k–20k tris for drivers/helmets), routing to category anatomy checklists.
 2. **Stage 1 — Mandatory Orthographic 3-View Confirmation Gate**: Never blind-models from perspective promo photos. Generates (or adopts user-supplied) strictly flat, aligned orthographic 3-view / multi-mode turnaround sheets and **waits for user approval** before touching Blender.
-3. **Stage 2 — Pixel-Calibrated Proportions**: Measures exact real-world dimensions, thicknesses, and pivot axes directly from the confirmed 3-view sheet.
+3. **Stage 2 — Pixel-Calibrated Proportions**: Estimates proportions from aligned landmarks. Physical dimensions need a known scale.
 4. **Stage 3 & 4 — Layered Hard-Surface Modeling & Automated QA**:
-   - Builds watertight, quad-dominant meshes with real hard-surface chamfers and zero N-gons / zero non-manifold edges.
-   - Audits every build with `assets/tokusatsu_qa.py` and renders **true-quad wireframes** (via temporary wireframe cages, avoiding `ShaderNodeWireframe` triangulation diagonals).
+   - Targets closed solids by default. Review deliberate open edges on cloth separately.
+   - Provides checks with `assets/tokusatsu_qa.py` and renders **true-quad wireframes** (via temporary wireframe cages, avoiding `ShaderNodeWireframe` triangulation diagonals).
    - For full-body suits & articulated characters, enforces `assets/anatomy/full_suit.md` + `assets/rig_qa.py` (Unity 4-bone skin weight audit + `BVHTree` pose self-intersection check).
 5. **Stage 5 — Unity-Ready UV, Flat BaseColor & OpenGL Normal Baking**:
-   - Splits UV seams along color/hard-edge boundaries with `rotate=False` packing to eliminate diagonal stair-step aliasing, with texel-density boost on UI/text/emblem zones.
-   - Bakes **pure flat unlit BaseColor** (`EMIT` + `Standard`, zero baked PBR/glare) so you can rebuild shaders cleanly in Unity.
-   - Bakes **artifact-free Unity OpenGL (`+Y`) Tangent-Space Normal Maps** using Cycles `ShaderNodeBevel` (eliminating thin-blade ray-miss stripes).
-   - Exports verified Unity FBX/GLB with rigid Armature skinning and multi-clip NLA animations.
+   - Use rotate=False to retain existing island orientation. Check sampling and edge padding at target resolution.
+   - Check emission-baked base color against the source.
+   - Verify tangent-space normals and edge artifacts in the target renderer.
+   - Verify FBX/GLB, skinning and animations in the destination project.
 
 ---
+
+## QA regression tests
+
+Run from the repository root in a disposable Blender process. The suite replaces the active scene.
+
+    blender --background --factory-startup --python-exit-code 1 --python tests/blender_qa.py
+
+Windows Blender 5.3.1 is the local test target. Linux Blender 5.0.0 runs in [CI](https://github.com/MaverickChou/tokusatsu-blender-skill/actions/workflows/qa.yml). Check each run for its result. The tests generate fixtures in memory and include a small Cycles render. Unity import and animation playback require separate validation.
+
+- audit_topology defaults to closed meshes. On a reviewed sheet use allow_boundary=True. All boundary edges are exempted, including accidental tears. Inspect the reported boundary count.
+- self_hits excludes faces sharing vertices. pair_hits(a, b) returns evaluated face ID pairs in world space. Both check surfaces at the current frame. Contact can be intentional and full containment can go undetected.
+- check_landmarks compares normalized vertical pixel positions across front, side and back. See [test inputs and expected results](tests/blender_qa.py). The default tolerance is 2% of anchor height. Passing does not establish real scale or depth.
 
 ## Quick Install
 

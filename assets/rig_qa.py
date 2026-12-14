@@ -27,9 +27,10 @@ def audit_skin(meshes, rig, limit=4, tolerance=1e-4):
     return dict(vertices=count, errors=errors, unused=sorted(names-used),
                 passed=count > 0 and not errors)
 
-def self_hits(obj, vertex_ids=None):
-    """Return intersecting non-neighbor polygon pairs in the evaluated mesh."""
-    ev = obj.evaluated_get(bpy.context.evaluated_depsgraph_get())
+def _surface(obj, graph, vertex_ids=None):
+    if obj is None or obj.type != 'MESH' or obj.mode != 'OBJECT':
+        raise ValueError('Expected a mesh in object mode')
+    ev = obj.evaluated_get(graph)
     mesh = ev.data
     selected = None if vertex_ids is None else set(vertex_ids)
     faces = [(p.index, tuple(p.vertices)) for p in mesh.polygons
@@ -37,6 +38,22 @@ def self_hits(obj, vertex_ids=None):
     if not faces:
         raise ValueError('No faces in the requested region')
     ids, polys = zip(*faces)
-    tree = BVHTree.FromPolygons([v.co.copy() for v in mesh.vertices], polys)
-    return [(ids[i], ids[j]) for i, j in tree.overlap(tree)
-            if i < j and set(polys[i]).isdisjoint(polys[j])]
+    coords = [ev.matrix_world @ v.co for v in mesh.vertices]
+    return BVHTree.FromPolygons(coords, polys), ids, polys
+
+
+def self_hits(obj, vertex_ids=None):
+    """Evaluated face IDs, excluding faces sharing any vertex. Region IDs are evaluated."""
+    tree, ids, polys = _surface(obj, bpy.context.evaluated_depsgraph_get(), vertex_ids)
+    return sorted({tuple(sorted((ids[i], ids[j]))) for i, j in tree.overlap(tree)
+                   if i != j and set(polys[i]).isdisjoint(polys[j])})
+
+
+def pair_hits(first, second):
+    """World-space surface overlaps (first face, second face), not containment."""
+    if first == second:
+        raise ValueError('Use self_hits for one object')
+    graph = bpy.context.evaluated_depsgraph_get()
+    a, ia, _ = _surface(first, graph)
+    b, ib, _ = _surface(second, graph)
+    return sorted({(ia[i], ib[j]) for i, j in a.overlap(b)})

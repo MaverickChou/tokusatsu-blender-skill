@@ -1,0 +1,22 @@
+name: Blender QA
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install Blender 5.0.0
+        run: |
+          set -euo pipefail
+          url=https://download.blender.org/release/Blender5.0
+          archive=blender-5.0.0-linux-x64.tar.xz
+          curl -fsSL --retry 3 "$url/$archive" -o "$archive"
+          curl -fsSL --retry 3 "$url/blender-5.0.0.sha256" | grep -F "$archive" | sha256sum -c -
+          tar -xf "$archive"
+      - name: Run generated scenes
+        run: ./blender-5.0.0-linux-x64/blender --background --factory-startup --python-exit-code 1 --python tests/blender_qa.py
