@@ -59,18 +59,20 @@ description: >-
   - 头盔/复眼/胸甲 → `assets/anatomy/helmets_armor.md`
 - **交付阶段**：先产出正交三视图确认 → 再出游戏低模拓扑白模（Clay + 真四边线框）→ 确认后再进入 UV 展开 / PBR 材质 / 贴图。
 
-### Stage 1：正交三视图生成 & 用户确认（MANDATORY GATE）
-若用户已提供并明确选定正交三视图，保留原图并沿用确认结果，转 Stage 2。未确认时先展示和确认。缺图时按下列流程生成。
+### Stage 1：正交三视图 / 六视图生成 & 用户确认（MANDATORY GATE）
+若用户已提供并明确选定正交三视图或六视图，保留原图并沿用确认结果，转 Stage 2。未确认时先展示和确认。缺图时按下列流程生成。
 
-1. 读取 `assets/triview_prompt_templates.md`，结合用户上传的参考图特征，编写精确的三视图生成描述。
-2. 使用可用的图像生成工具或图像子代理 生成**标准工程正交三视图（Front 正视 / Side 侧视 / Back 或 Top 视 + 必要时护手/核心局部放大）**：
+1. 读取 `assets/triview_prompt_templates.md`，结合用户上传的参考图特征，编写精确的工程正交视图描述：
+   - **高精度 1:1 复刻优先采用正交六视图（Orthographic 6-View Sheet）**：正（Front）、背（Back）、左（Left）、右（Right）、顶（Top）、底（Bottom），可直接接入 Stage 3 的六视图体素高模管线；
+   - 常规道具/对称件可采用正交三视图（Front / Side / Back 或 Top）。
+2. 使用可用的图像生成工具或图像子代理生成标准工程正交视图：
    - 纯白或浅灰中性底色、无背景杂物、无文字水印；
-   - **严格正交投影（Flat Orthographic）**，零透视变形，三视图上下/左右基准线严格对齐；
+   - **严格正交投影（Flat Orthographic）**，零透视变形，各视图上下/左右基准线严格对齐；
    - 明确画出特摄道具的**装甲阶梯厚度、分模线、机械联动结构与可动件轮廓**。
-3. **停止并向用户展示三视图**（直接嵌入/展示生成的三视图），请用户确认：
+3. **停止并向用户展示视图**（直接嵌入/展示生成的三视图或六视图），请用户确认：
    - 比例与剪影是否准确（CSM/皮套比例 vs DX 玩具比例）？
-   - 厚度、护手/机关结构、背面细节是否符合预期？
-   - 若用户指出任何偏差，先迭代修改三视图，直到用户确认通过。
+   - 厚度、护手/机关结构、背面与顶底细节是否符合预期？
+   - 若用户指出任何偏差，先迭代修改视图，直到用户确认通过。
 
 ### Stage 2：三视图比例标定与分件规划
 
@@ -85,20 +87,28 @@ description: >-
    - 腰带/驱动器：`-Y` 朝向正前方，`+Z` 朝上，原点在驱动器几何中心；
    - 头盔：`-Y` 朝向面部正前方，`+Z` 朝上，原点在颈部/头部中心。
 
-### Stage 3：Blender 无头建模（Headless `bpy` + `bmesh`）
+### Stage 3：Blender 无头建模（Headless `bpy` + `bmesh` + 六视图体素四边化管线）
 - Blender 路径：优先读取环境变量 `BLENDER_PATH` 或系统 `PATH` 中的 `blender`，若未命中则自动探测常见安装路径（`Program Files\Blender Foundation\` / Steam `Blender` / macOS `/Applications/Blender.app`），禁止在脚本中写死个人本机路径。
-- **低模拓扑优先使用纯 `bmesh` 放样/挤出/倒角构建**，避免用布尔运算制造碎三角面和非流形边；若必须用布尔挖槽，事后必须手动或脚本清理为干净四边拓扑。
+- **高精度 1:1 复刻标准管线（六视图体素 → 去抖动转角优化 → 特征引导四边网格）**：
+  当具备正交六视图（或需要严格锁定多视角 3D 体积与曲面转折）时，调用 `assets/voxel_quad_pipeline.py` 并遵循 `assets/quad_topology_guide.md`：
+  1. **体素雕刻高模（`carve_6view_voxel_hull`）**：将 3D 体素网格投影至 6 张正交剪影遮罩求交集，生成 6 方向 1:1 严格对齐的高模底胚；
+  2. **去高频抖动 + 特征转角走向优化器（`optimize_and_extract_features`）**：执行保体积 Taubin 低通平滑去除体素阶梯锯齿，按二面角提取特征折线，用 Douglas-Peucker 去噪并计算每段边线的方向向量与拐点转角，标记硬棱 Sharp；
+  3. **特征对齐四边面重构 + 类棋盘格均匀细化（`retopo_feature_quad_mesh` / `equalize_checkerboard_quads`）**：以提取的特征线驱动 `Quadriflow` 保锐边四边化 + `SHRINKWRAP` 贴回高模，随后锁定锐边折痕执行均匀细分与多轮切向松弛（BVHTree 贴面），把全网格细化为边长均一、内角趋近 90° 的**类棋盘格均匀四边分布**，并输出四边面占比、极点分布与棋盘格均匀度审计；
+  4. **关节/拐角环绕与凹槽精修**：遵循 `assets/quad_topology_guide.md` 第 4 节（单轴关节外展内收 3 环扇形/菱形环绕、球关节斜向 C 字环绕、硬表面 L/T 折角斜接包边环、开孔/卡槽 1–2 圈闭合边框环、圆柱交汇同心颈环、极点推离折角与关节轴、3-to-1/4-to-2 规范减线与 `Boolean → Bevel → Weighted Normal` 修改器栈），补足六视图剪影无法直接穿透的内部卡槽、通风孔与分模缝。
+- **纯程序化硬表面分件建模**：对于结构极规整的机械零件或补充子件，使用纯 `bmesh` 放样/挤出/倒角构建，避免布尔制造碎三角面和非流形边；Apply `BEVEL` 后对角部 N-gon 定向清理，保证 `ngons == 0`。
 - 命名规范：统一 `SM_<PartName>`（Static/Skeletal Mesh 前缀），全部挂在 `<AssetName>_Root` Empty 下，保持层级整洁。
 - 材质（白模阶段）：中性哑光黏土白模材质（带轻微 AO 增强接缝可读性）。
 
 ### Stage 4：自动质检、叠图比对与多角度交付
 运行 `assets/tokusatsu_qa.py`（或在建模脚本中调用同类逻辑）完成：
 1. **拓扑质检（`topology_report.json`）**：逐件输出顶点数、四边面数、三角面数、N-gon 数、非流形边与边界边数、孤立顶点数（必须为 0）、导出游戏三角面总数。
-2. **多角度白模 + 真四边线框渲染**：
-   - 正交三视图白模（全身角色用 Front / Side / Back，其他按已确认视图）
-   - 3/4 英雄透视白模 + 关键机械区特写白模
-   - **真四边线框图**（使用临时 `WIREFRAME` modifier 线框笼渲染，**禁止用 `ShaderNodeWireframe`**，因为后者会把四边面强行画出三角对角线）
-3. **自查与迭代**：用可显示图像的工具逐张查看渲染图，与 Stage 1 确认的三视图逐项核对剪影、厚度、分件衔接与穿插问题；发现缝隙、比例偏差或造型僵硬时必须先修正重渲再交付。
+2. **每轮必做六角度出图检查与真四边线框渲染（Mandatory 6-View Inspection Loop）**：
+   - **六角度正交出图（Mandatory Every Iteration）**：**每生成或修改完一轮白模后，都必须从正（Front）、背（Back）、左（Left）、右（Right）、顶（Top）、底（Bottom）六个正交角度出图检查**（可调用 `assets/voxel_quad_pipeline.py` 中的 `render_6view_inspection`），并同步生成与 Stage 1 同排列的三视图/六视图对照图；
+   - 3/4 英雄透视白模 + 关键机械区/关节/拐角特写白模；
+   - **真四边线框图**（使用临时 `WIREFRAME` modifier 线框笼渲染，**禁止用 `ShaderNodeWireframe`**，因为后者会把四边面强行画出三角对角线），重点检查类棋盘格均匀度、关节环绕与拐角走线。
+3. **六角度逐轮自查与精修（Mandatory Comparison & Refinement）**：
+   - 用可显示图像的工具同时查看本轮渲染的**六个角度白模与线框图**以及 **Stage 1 原参考视图**，逐视角、逐部件排查大剪影、厚度、穿模、镂空/盲孔、极点堆积、棋盘格拉扯以及关节/拐角环绕走向；
+   - 凡任一角度发现轮廓走样、结构误做、穿模、缝隙或布线畸变时，必须立即修正并**重新从六个角度出图复查**，循环精修直到六个角度全部吻合后方可交付。
 全身皮套须执行 `assets/anatomy/full_suit.md` 的复查表，提交同尺度轮廓对照及领口、佩挂件、受力褶皱的斜视近景。检查结构和布料后再判定白模通过。
 
 4. **资产导出**：输出 `.blend`、`.glb`、`.fbx` 以及可视化预览报告。
@@ -134,3 +144,5 @@ description: >-
 - `assets/anatomy/ultraman_items.md` — 奥特曼变身器/手镯解剖清单
 - `assets/anatomy/helmets_armor.md` — 特摄头盔/复眼/胸甲解剖清单
 - `assets/tokusatsu_qa.py` — Blender 拓扑审计与真四边线框渲染工具模块
+- `assets/voxel_quad_pipeline.py` — 六视图体素雕刻高模 → 保体积去高频抖动与转角走向优化器 → 特征引导四边面重构管线（`bpy` + `bmesh` + `numpy`）
+- `assets/quad_topology_guide.md` — 融合开源社区布线规范的硬表面四边拓扑指南（极点放置、3-to-1/4-to-2 减线、三边卡线、修改器栈与凹槽补全）

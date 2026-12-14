@@ -51,10 +51,13 @@
 
 ## 核心特性
 
-1. **强制「正交三视图确认闸门」（Stage 1）**：严禁直接看透视宣传图盲猜坐标。开工先产出（或沿用用户指定的）零透视正交三视图/多形态对照图，**经用户确认后才进入 Blender 建模**。
-2. **CSM / 剧中皮套写实比例 + PC/主机面数预算**：拒绝肥厚缩水的 DX 玩具比例，按像素估计相对比例，采用「大剪影 → 装甲分层/机械联动 → 硬表面倒角/分模线」三层造型原则。
-3. **游戏级拓扑与真四边线框质检（`assets/tokusatsu_qa.py`）**：区分封闭实体和有意开边的衣料，使用临时线框笼渲染**真四边拓扑线框**（避免 `ShaderNodeWireframe` 强制画出三角对角线）。
-4. **全身皮套与 Unity Humanoid 绑定复查（`assets/anatomy/full_suit.md` + `assets/rig_qa.py`）**：支持手套十指连续拓扑、肩线/腋下/胸章多姿态复查、Unity 4 权重上限审计与 `BVHTree` 姿态自相交穿模检测。
+1. **强制「正交三视图 / 六视图确认闸门」（Stage 1）**：严禁直接看透视宣传图盲猜坐标。开工先产出（或沿用用户指定的）零透视正交三视图或**正交六视图（正/背/左/右/顶/底）**，**经用户确认后才进入 Blender 建模**。
+2. **六视图体素高模 → 去抖动转角优化 → 类棋盘格四边化管线（`assets/voxel_quad_pipeline.py`）**：
+   - 6 张正交剪影体素求交（Visual Hull）直接锁定六方向 1:1 高模底胚；
+   - 保体积 Taubin 低通优化器滤除体素阶梯高频抖动，提取特征折线并计算边线走向与转折角度；
+   - 特征引导 `Quadriflow` 保锐边四边化 + `Shrinkwrap` 贴面 + 锁定硬棱折痕的**类棋盘格均匀四边细化**（切向均匀松弛 + `BVHTree` 贴面），并输出四边面占比、极点分布与棋盘格均匀度指标。
+3. **融合开源布线规范的关节与拐角环绕指南（`assets/quad_topology_guide.md`）**：系统规定单轴关节外展内收 3 环扇形/菱形环绕、球关节斜向 C 字环绕、硬表面 L/T 折角斜接包边环、开孔/卡槽闭合边框环、圆柱交汇同心颈环、极点远离折角与高光区、3-to-1 / 4-to-2 规范减线与 `Boolean → Bevel → Weighted Normal` 修改器栈。
+4. **每轮必做六角度出图检查与游戏级拓扑质检（`assets/tokusatsu_qa.py` + `render_6view_inspection`）**：每改完一轮必须从 **Front / Back / Left / Right / Top / Bottom** 六个正交角度出白模与**真四边拓扑线框图**（临时线框笼，杜绝 `ShaderNodeWireframe` 伪三角线）进行逐角精修；全身皮套同步执行 `assets/anatomy/full_suit.md` + `assets/rig_qa.py`（Unity 4 权重上限审计 + `BVHTree` 姿态自相交穿模检测）。
 5. **Unity 专用 4K 纯色贴图 + OpenGL (`+Y`) 法线（Stage 5）**：
    - 需要保留已有 UV 方向时用 rotate=False，另查分辨率、扩边和锯齿。
    - 自发光烘焙后核对底色与原始色值。
@@ -105,7 +108,9 @@ tokusatsu-blender-skill/
 ├── LICENSE                               # MIT 开源协议
 ├── gallery/                              # 实战案例效果图（真剑丸 & 书道手机）
 └── assets/
-    ├── triview_prompt_templates.md       # 正交三视图生成提示词模板
+    ├── triview_prompt_templates.md       # 正交三视图 / 六视图生成提示词模板
+    ├── voxel_quad_pipeline.py            # 六视图体素高模、去抖动转角优化、类棋盘格四边化与六角度出图工具
+    ├── quad_topology_guide.md            # 关节/拐角环绕布线、极点管理、3-to-1/4-to-2 减线与硬表面拓扑指南
     ├── tokusatsu_qa.py                   # 拓扑质检与真四边线框渲染工具
     ├── rig_qa.py                         # Unity 权重审计与 BVH 姿态穿插检测工具
     └── anatomy/

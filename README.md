@@ -54,11 +54,12 @@ The three chest stars have tapered sides. Their blue centers and the smaller sho
 Generic 3D scripting prompts often produce chunky DX-toy proportions, blind-guessed coordinates, messy boolean triangles, broken normal maps, or non-working FBX animations. **`tokusatsu-blender-skill`** enforces an engineering-grade 6-stage pipeline tailored to Tokusatsu industrial design:
 
 1. **Stage 0 — Spec & Proportion Lock**: Defaults to **CSM / Memorial Edition / Suit-Prop realistic proportions** and **PC/Console game-ready budgets** (5k–15k tris for props, 8k–20k tris for drivers/helmets), routing to category anatomy checklists.
-2. **Stage 1 — Mandatory Orthographic 3-View Confirmation Gate**: Never blind-models from perspective promo photos. Generates (or adopts user-supplied) strictly flat, aligned orthographic 3-view / multi-mode turnaround sheets and **waits for user approval** before touching Blender.
+2. **Stage 1 — Mandatory Orthographic 3-View / 6-View Confirmation Gate**: Never blind-models from perspective promo photos. Generates (or adopts user-supplied) strictly flat, aligned orthographic 3-view or **6-view (Front / Back / Left / Right / Top / Bottom)** turnaround sheets and **waits for user approval** before touching Blender.
 3. **Stage 2 — Pixel-Calibrated Proportions**: Estimates proportions from aligned landmarks. Physical dimensions need a known scale.
-4. **Stage 3 & 4 — Layered Hard-Surface Modeling & Automated QA**:
-   - Targets closed solids by default. Review deliberate open edges on cloth separately.
-   - Provides checks with `assets/tokusatsu_qa.py` and renders **true-quad wireframes** (via temporary wireframe cages, avoiding `ShaderNodeWireframe` triangulation diagonals).
+4. **Stage 3 & 4 — 6-View Voxel-to-Checkerboard-Quad Pipeline, Loop Wrapping & 6-Angle QA**:
+   - **6-View Voxel-to-Quad Pipeline (`assets/voxel_quad_pipeline.py`)**: Carves a 1:1 high-poly Visual Hull from 6 orthographic silhouettes (`carve_6view_voxel_hull`) → strips high-frequency voxel staircase jitter via volume-preserving Taubin smoothing and extracts feature crease directions & turning angles (`optimize_and_extract_features`) → runs feature-preserving `Quadriflow` + `Shrinkwrap` + crease-locked **uniform checkerboard quad refinement** (`retopo_feature_quad_mesh` / `equalize_checkerboard_quads`) with quantitative checkerboard uniformity & pole valence audits.
+   - **Joint & Corner Edge-Loop Wrapping (`assets/quad_topology_guide.md`)**: Integrates open-source Blender retopology & hard-surface topology rules — 3-loop fan/diamond wrapping for bending joints, C-wrap for shoulders/hips, mitred perimeter loops for hard corners, 1–2 closed boundary loops around cutouts/slots, concentric collar loops for hinges, 3-to-1 / 4-to-2 loop reduction, and strict `Boolean → Bevel → Weighted Normal` modifier order.
+   - **Mandatory Per-Iteration 6-View Inspection (`render_6view_inspection`)**: Every modeling or revision round renders and inspects all 6 orthographic angles (`Front / Back / Left / Right / Top / Bottom`) in both white clay and true-quad wireframe (`assets/tokusatsu_qa.py`) before moving on.
    - For full-body suits & articulated characters, enforces `assets/anatomy/full_suit.md` + `assets/rig_qa.py` (Unity 4-bone skin weight audit + `BVHTree` pose self-intersection check).
 5. **Stage 5 — Unity-Ready UV, Flat BaseColor & OpenGL Normal Baking**:
    - Use rotate=False to retain existing island orientation. Check sampling and edge padding at target resolution.
@@ -111,7 +112,9 @@ tokusatsu-blender-skill/
 ├── LICENSE                               # MIT License
 ├── gallery/                              # Showcase renders (Shinkenmaru & Shodouphone)
 └── assets/
-    ├── triview_prompt_templates.md       # Orthographic 3-view prompt templates
+    ├── triview_prompt_templates.md       # Orthographic 3-view / 6-view prompt templates
+    ├── voxel_quad_pipeline.py            # 6-view voxel hull, anti-jitter optimizer, checkerboard quad remesh & 6-view renderer
+    ├── quad_topology_guide.md            # Joint/corner loop wrapping, pole placement, 3-to-1/4-to-2 & hard-surface topology guide
     ├── tokusatsu_qa.py                   # Topology audit & true-quad wireframe renderer
     ├── rig_qa.py                         # Unity 4-weight skinning & BVH self-intersection QA
     └── anatomy/
