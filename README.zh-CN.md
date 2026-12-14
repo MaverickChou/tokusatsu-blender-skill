@@ -41,6 +41,12 @@
 <img src="gallery/helmet_wire_angle.png" width="48%" alt="Three-quarter · 斜侧面" />
 </p>
 
+### 5. 星纹头雕与胸甲 · Blender 线框和渲染对照
+
+胸前三颗大星采用底宽面窄的斜切侧壁，蓝色星心和肩部小星用贴图表现。[查看建模与检查方法](assets/anatomy/helmets_armor.md#star-armor)
+
+![独立分节辫、非对称肩甲和胸星的线框与渲染对照](gallery/star_armor_wire_render.png)
+
 ---
 
 ## 核心特性

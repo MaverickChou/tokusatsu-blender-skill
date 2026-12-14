@@ -41,6 +41,12 @@ Works with **Antigravity**, **Codex**, **Claude Code**, **Cursor**, and any codi
 <img src="gallery/helmet_wire_angle.png" width="48%" alt="Three-quarter · 斜侧面" />
 </p>
 
+### 5. Star armor in Blender · Wireframe and textured render
+
+The three chest stars have tapered sides. Their blue centers and the smaller shoulder stars are painted on the texture. [Modeling and inspection notes (Chinese)](assets/anatomy/helmets_armor.md#star-armor)
+
+![Helmet, segmented braids and asymmetric chest armor side by side in wireframe and color](gallery/star_armor_wire_render.png)
+
 ---
 
 ## Why This Skill?
