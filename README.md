@@ -8,6 +8,16 @@ Works with **Antigravity**, **Codex**, **Claude Code**, **Cursor**, and any codi
 
 ---
 
+## v1.3.0 — Driver repair and glass inspection
+
+Start with the [driver checklist](assets/anatomy/belts_drivers.md) and [topology guide](assets/quad_topology_guide.md). These are inspection steps for an existing assembly. The regression suite does not certify a particular model.
+
+1. Save a copy and compare all six orthographic views at matching scale. Preserve pivots and check the grip profile, latch, strap openings and underside recess from multiple directions.
+2. Trace the rim corners as well as the slot centers. Relieve the obstructing housing locally, then inspect clearance, supports and moving parts at recorded angles.
+3. Fit separate glass panes in front of the backing and guides. Check reflections head-on and transmission at an angle. Verify the material assigned to each GLB window and test FBX in the target renderer.
+
+[Release notes](https://github.com/MaverickChou/tokusatsu-blender-skill/releases/tag/v1.3.0)
+
 ## Showcase
 
 ### 1. Shinken Red Full-Body Suit (Equipped with Shinkenmaru & Shodouphone)
@@ -57,6 +67,7 @@ Generic 3D scripting prompts often produce chunky DX-toy proportions, blind-gues
 2. **Stage 1 — Mandatory Orthographic 3-View / 6-View Confirmation Gate**: Never blind-models from perspective promo photos. Generates (or adopts user-supplied) strictly flat, aligned orthographic 3-view or **6-view (Front / Back / Left / Right / Top / Bottom)** turnaround sheets and **waits for user approval** before touching Blender.
 3. **Stage 2 — Pixel-Calibrated Proportions**: Estimates proportions from aligned landmarks. Physical dimensions need a known scale.
 4. **Stage 3 & 4 — 6-View Voxel-to-Checkerboard-Quad Pipeline, Loop Wrapping & 6-Angle QA**:
+   - **Precision assemblies** — Inspect six high-poly clay views under raking light before requesting approval. Preserve slots, screw seats and hinge edges by working part by part. Use the following remeshing pass for organic or single-shell geometry only.
    - **6-View Voxel-to-Quad Pipeline (`assets/voxel_quad_pipeline.py`)**: Carves a 1:1 high-poly Visual Hull from 6 orthographic silhouettes (`carve_6view_voxel_hull`) → strips high-frequency voxel staircase jitter via volume-preserving Taubin smoothing and extracts feature crease directions & turning angles (`optimize_and_extract_features`) → runs feature-preserving `Quadriflow` + `Shrinkwrap` + crease-locked **uniform checkerboard quad refinement** (`retopo_feature_quad_mesh` / `equalize_checkerboard_quads`) with quantitative checkerboard uniformity & pole valence audits.
    - **Joint & Corner Edge-Loop Wrapping (`assets/quad_topology_guide.md`)**: Integrates open-source Blender retopology & hard-surface topology rules — 3-loop fan/diamond wrapping for bending joints, C-wrap for shoulders/hips, mitred perimeter loops for hard corners, 1–2 closed boundary loops around cutouts/slots, concentric collar loops for hinges, 3-to-1 / 4-to-2 loop reduction, and strict `Boolean → Bevel → Weighted Normal` modifier order.
    - **Mandatory Per-Iteration 6-View Inspection (`render_6view_inspection`)**: Every modeling or revision round renders and inspects all 6 orthographic angles (`Front / Back / Left / Right / Top / Bottom`) in both white clay and true-quad wireframe (`assets/tokusatsu_qa.py`) before moving on.

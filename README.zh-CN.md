@@ -8,6 +8,16 @@
 
 ---
 
+## v1.3.0 — 驱动器返修与玻璃视窗检查
+
+返修现有装配时，先读[腰带与驱动器清单](assets/anatomy/belts_drivers.md)和[拓扑指南](assets/quad_topology_guide.md)。下列步骤需要结合具体模型检查，仓库回归测试不覆盖单个成品的验收。
+
+1. 另存副本，同尺度对照六个正交视角。保留活动轴，从不同方向检查握把截面、锁扣、带耳穿孔和底部凹槽。
+2. 分别检查槽口中心和边框斜角。局部修整遮挡边框的壳体，再核对装配间隙、承托和各采样角度的活动件。
+3. 在背板与导条前安装独立玻璃片。正面看反射，斜面看透光。逐窗检查 GLB 材质绑定，在目标渲染器中复核 FBX。
+
+[查看发布说明](https://github.com/MaverickChou/tokusatsu-blender-skill/releases/tag/v1.3.0)
+
 ## 实战案例展示
 
 ### 1. 侍战队真剑红（Shinken Red）全身皮套角色（佩挂真剑丸与书道手机）
@@ -55,6 +65,7 @@
 2. **六视图体素高模 → 去抖动转角优化 → 类棋盘格四边化管线（`assets/voxel_quad_pipeline.py`）**：
    - 6 张正交剪影体素求交（Visual Hull）直接锁定六方向 1:1 高模底胚；
    - 保体积 Taubin 低通优化器滤除体素阶梯高频抖动，提取特征折线并计算边线走向与转折角度；
+   - 高模先用斜侧光逐一自检六个白模视角，修正后交用户确认。精密机械装配逐件布线，保留槽口、螺丝座和铰链硬边。下列重拓扑流程适用于有机或单壳高模。
    - 特征引导 `Quadriflow` 保锐边四边化 + `Shrinkwrap` 贴面 + 锁定硬棱折痕的**类棋盘格均匀四边细化**（切向均匀松弛 + `BVHTree` 贴面），并输出四边面占比、极点分布与棋盘格均匀度指标。
 3. **融合开源布线规范的关节与拐角环绕指南（`assets/quad_topology_guide.md`）**：系统规定单轴关节外展内收 3 环扇形/菱形环绕、球关节斜向 C 字环绕、硬表面 L/T 折角斜接包边环、开孔/卡槽闭合边框环、圆柱交汇同心颈环、极点远离折角与高光区、3-to-1 / 4-to-2 规范减线与 `Boolean → Bevel → Weighted Normal` 修改器栈。
 4. **每轮必做六角度出图检查与游戏级拓扑质检（`assets/tokusatsu_qa.py` + `render_6view_inspection`）**：每改完一轮必须从 **Front / Back / Left / Right / Top / Bottom** 六个正交角度出白模与**真四边拓扑线框图**（临时线框笼，杜绝 `ShaderNodeWireframe` 伪三角线）进行逐角精修；全身皮套同步执行 `assets/anatomy/full_suit.md` + `assets/rig_qa.py`（Unity 4 权重上限审计 + `BVHTree` 姿态自相交穿模检测）。

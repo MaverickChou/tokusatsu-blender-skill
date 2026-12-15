@@ -11,8 +11,9 @@
    - 先做**保体积低通平滑（Taubin 平滑 / 双边法线滤波）**，滤除体素阶梯锯齿而不缩水；
    - 按二面角与主曲率提取硬棱特征边链，用 Douglas-Peucker 拟合折线，计算每段边线的**方向向量与转角（Turning Angle）**，区分锐利转折角与平滑圆角。
 3. **特征对齐四边面重构 + 类棋盘格均匀细化（Checkerboard Quad Refinement）**：
-   - 将提取的特征边标为 `Sharp / Crease`，驱动四边面重拓扑（`Quadriflow` 开启 `use_preserve_sharp=True`、`use_preserve_boundary=True`），并用 `SHRINKWRAP` 贴回平滑高模表面；
-   - 执行 **类棋盘格均匀细化（`equalize_checkerboard_quads`）**：锁定硬棱 `crease_edge = 1.0` 做均匀细分（`Catmull-Clark`），再进行多轮**切向均匀松弛（Tangential Equalization）+ BVHTree 零缩水表面吸附**，使全网格细化为边长均一、内角趋近 90°、长宽比趋近 1:1 的**类棋盘格均匀四边分布**。
+   - **有机/单一雕塑高模**（如头盔曲面外壳、皮套衣褶）：将提取的特征边标为 `Sharp / Crease`，驱动四边面重拓扑（`Quadriflow` + `SHRINKWRAP` + `equalize_checkerboard_quads`）；
+   - **多部件精密硬表面机械高模**（如驱动器、卡带、细螺纹铰链、百叶通风窗、沉孔螺丝）：**严禁整块跑 `Voxel Remesh + Quadriflow`**（会把细棱与倒角融化成“融蜡/发面团”），必须改为**逐件平面内均匀四边细分（In-Plane Edge-Ring Subdivision + `Weighted Normal`）**，按曲率和轮廓分配边环，比较细化前后的硬棱、平面、槽宽及轴心位置。加权法线用于调整明暗，几何鼓包应直接修正顶点；
+   - **高对比斜侧光检查**：白模出图检查禁用过曝平光，必须使用高对比斜侧主光（接近 Blender Solid / MatCap 视口明暗），确保任何融边、法线波动或表面凹凸一眼暴露。
 4. **关节/拐角环绕与凹槽补全**：
    - 按第 4 节规律修正关节与硬表面拐角/开孔处的环绕走向，并补足六视图剪影天然填实的内部盲孔/卡槽。
 5. **每轮必做六角度出图检查与精修（Mandatory 6-View Loop）**：

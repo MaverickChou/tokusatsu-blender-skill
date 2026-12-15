@@ -20,9 +20,11 @@ description: >-
 
 - 先看当前任务范围。用户要求只看、暂停或先做头部时，停在指定阶段。仅维护 Skill 时不改工程。已确认的参考可直接用于局部修订。新增实拍以能看清的部分为准，保留其余已确认设计，标记推测部位。
 - 打开用户指定的最新保存版，先记录文件、对象、修改器、形态键、材质槽和绑定。用户手改后，禁止直接重跑旧生成脚本覆盖成果。另存副本，材质预览前后比对基础坐标、面连接、UV 和形态键。若要求保留网格，形体适配优先用独立形态键，导出时只在副本烘焙。
-- 头部、复眼、非对称侧翼、鳞纹辫和动骨预留读 [头盔与装甲](assets/anatomy/helmets_armor.md)。皮套、变身换装、MA 和手势读 [全身角色](assets/anatomy/full_suit.md)。扣盖、腰包和单骨动作读 [腰带](assets/anatomy/belts_drivers.md)。
+- 头部、复眼、非对称侧翼、鳞纹辫和动骨预留读 [头盔与装甲](assets/anatomy/helmets_armor.md)。皮套、变身换装、MA 和手势读 [全身角色](assets/anatomy/full_suit.md)。驱动器返修、扣盖、腰包和单骨动作读 [腰带](assets/anatomy/belts_drivers.md)。
 - 胸甲、护颈、肩甲和侧腰返修先读 [星纹装甲实例](assets/anatomy/helmets_armor.md#star-armor)。分清主体、斜切侧壁和贴图纹样，分别检查独立白模与头发试装的遮挡。
 - 收到圈图时先复现同一版本、同一视角和姿势，逐圈对应到对象。区分轮廓偏差、遮挡、穿插、明暗假缝和真实断口。用同机位前后对比交付。只报告实测范围，记清未验证平台。用户要求更新 Skill 时，把可复用方法写进相应章节，替换冲突旧规则，避免把单个角色的数值设成通用要求。
+
+- 驱动器先按[六视图返修与结构验收](assets/anatomy/belts_drivers.md#六视图返修与结构验收)核对轮廓、槽深与转轴。出现穿模或指定玻璃窗时，执行[顶槽穿模与玻璃视窗](assets/anatomy/belts_drivers.md#顶槽穿模与玻璃视窗)的逐件检查和导出回读。
 
 ## 核心铁律（不可跳过）
 
@@ -91,9 +93,9 @@ description: >-
 - Blender 路径：优先读取环境变量 `BLENDER_PATH` 或系统 `PATH` 中的 `blender`，若未命中则自动探测常见安装路径（`Program Files\Blender Foundation\` / Steam `Blender` / macOS `/Applications/Blender.app`），禁止在脚本中写死个人本机路径。
 - **高精度 1:1 复刻标准管线（六视图体素 → 去抖动转角优化 → 特征引导四边网格）**：
   当具备正交六视图（或需要严格锁定多视角 3D 体积与曲面转折）时，调用 `assets/voxel_quad_pipeline.py` 并遵循 `assets/quad_topology_guide.md`：
-  1. **体素雕刻高模（`carve_6view_voxel_hull`）**：将 3D 体素网格投影至 6 张正交剪影遮罩求交集，生成 6 方向 1:1 严格对齐的高模底胚；
+  1. **体素雕刻高模 → 六视图自检精修 → 高模确认闸门（Mandatory High-Poly Self-Audit & Gate）**：将 3D 体素网格投影至 6 张正交剪影遮罩作为六方向 1:1 空间标尺与外包络约束（防高光误判穿孔），并补齐全部硬表面机械分层、分件落差、正面/背面/顶底/侧面细节与主凹槽；**高模完成后，必须先自己渲染六角度白模并与原六视图逐视角自检对比、反复精修，直到自己自检完全满意无明显偏差后，再发给用户确认高模**；未获用户确认高模前，不进入四边化重拓扑；
   2. **去高频抖动 + 特征转角走向优化器（`optimize_and_extract_features`）**：执行保体积 Taubin 低通平滑去除体素阶梯锯齿，按二面角提取特征折线，用 Douglas-Peucker 去噪并计算每段边线的方向向量与拐点转角，标记硬棱 Sharp；
-  3. **特征对齐四边面重构 + 类棋盘格均匀细化（`retopo_feature_quad_mesh` / `equalize_checkerboard_quads`）**：以提取的特征线驱动 `Quadriflow` 保锐边四边化 + `SHRINKWRAP` 贴回高模，随后锁定锐边折痕执行均匀细分与多轮切向松弛（BVHTree 贴面），把全网格细化为边长均一、内角趋近 90° 的**类棋盘格均匀四边分布**，并输出四边面占比、极点分布与棋盘格均匀度审计；
+  3. **特征对齐四边面重构 + 类棋盘格均匀细化（`retopo_feature_quad_mesh` / `equalize_checkerboard_quads`）**：多件机械装配按[四边面指南](assets/quad_topology_guide.md)逐件保留平面、孔口、硬棱和铰链，分件控制布线密度。以下流程适用于有机或单壳高模。以提取的特征线驱动 `Quadriflow` 保锐边四边化 + `SHRINKWRAP` 贴回高模，随后锁定锐边折痕执行均匀细分与多轮切向松弛（BVHTree 贴面），把全网格细化为边长均一、内角趋近 90° 的**类棋盘格均匀四边分布**，并输出四边面占比、极点分布与棋盘格均匀度审计；
   4. **关节/拐角环绕与凹槽精修**：遵循 `assets/quad_topology_guide.md` 第 4 节（单轴关节外展内收 3 环扇形/菱形环绕、球关节斜向 C 字环绕、硬表面 L/T 折角斜接包边环、开孔/卡槽 1–2 圈闭合边框环、圆柱交汇同心颈环、极点推离折角与关节轴、3-to-1/4-to-2 规范减线与 `Boolean → Bevel → Weighted Normal` 修改器栈），补足六视图剪影无法直接穿透的内部卡槽、通风孔与分模缝。
 - **纯程序化硬表面分件建模**：对于结构极规整的机械零件或补充子件，使用纯 `bmesh` 放样/挤出/倒角构建，避免布尔制造碎三角面和非流形边；Apply `BEVEL` 后对角部 N-gon 定向清理，保证 `ngons == 0`。
 - 命名规范：统一 `SM_<PartName>`（Static/Skeletal Mesh 前缀），全部挂在 `<AssetName>_Root` Empty 下，保持层级整洁。
