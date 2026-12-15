@@ -8,6 +8,20 @@ Works with **Antigravity**, **Codex**, **Claude Code**, **Cursor**, and any codi
 
 ---
 
+## v1.4.0 — Review the parts before assembly
+
+For new mechanical assemblies, pause for explicit approval at each of these five reviews. Keep previously approved references for local repairs.
+
+1. Compare six orthographic views of the assembled object.
+2. Review a numbered exploded drawing and parts list. Flag inferred internals separately.
+3. Break each part into subfeatures and construction primitives. Give complex parts six views and dimension the cross sections of simpler parts.
+4. Model the parts individually. Review clay renders, wireframes and the exploded preview before the agent reassembles the model.
+5. Compare the assembled model with the original six views. Check fit and motion, correct affected IDs and get approval before final topology, UVs, materials, rigging or export.
+
+The [workflow and example](assets/mechanical_assembly.md) use a [Blender helper](assets/assembly_preview.py) to build separate exploded and assembled copies of static meshes. Supply parent IDs and reviewed local transforms. The helper keeps display offsets separate and does not infer hidden joints from images.
+
+[Release notes](https://github.com/MaverickChou/tokusatsu-blender-skill/releases/tag/v1.4.0)
+
 ## v1.3.0 — Driver repair and glass inspection
 
 Start with the [driver checklist](assets/anatomy/belts_drivers.md) and [topology guide](assets/quad_topology_guide.md). These are inspection steps for an existing assembly. The regression suite does not certify a particular model.
@@ -123,6 +137,8 @@ tokusatsu-blender-skill/
 ├── LICENSE                               # MIT License
 ├── gallery/                              # Showcase renders (Shinkenmaru & Shodouphone)
 └── assets/
+    ├── mechanical_assembly.md
+    ├── assembly_preview.py
     ├── triview_prompt_templates.md       # Orthographic 3-view / 6-view prompt templates
     ├── voxel_quad_pipeline.py            # 6-view voxel hull, anti-jitter optimizer, checkerboard quad remesh & 6-view renderer
     ├── quad_topology_guide.md            # Joint/corner loop wrapping, pole placement, 3-to-1/4-to-2 & hard-surface topology guide

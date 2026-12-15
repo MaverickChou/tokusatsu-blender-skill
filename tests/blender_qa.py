@@ -7,6 +7,8 @@ from pathlib import Path
 import bpy
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'assets'))
+from mathutils import Vector
+from assembly_preview import build_preview
 import rig_qa as rig
 import tokusatsu_qa as qa
 
@@ -23,6 +25,35 @@ def mesh(points, faces, edges=()):
 
 
 class Checks(unittest.TestCase):
+    def test_assembly_round_trip(self):
+        source = mesh(A, [(0, 1, 2, 3)])
+        source.location.x = 9
+        parent = dict(id="A", object=source.name, parent=None, approved=True,
+                      location_m=[1, 0, 0], rotation_deg=[0, 0, 90], explode_world_m=[5, 0, 0])
+        child = dict(parent, id="B", parent="A", explode_world_m=[0, 0, 3])
+        parts = [child, parent]
+        spread = build_preview(parts, exploded=True, name="Spread")
+        fit = build_preview(parts, name="Fit")
+        self.assertLess((spread["B"].matrix_world.translation - Vector((1, 1, 3))).length, 1e-5)
+        self.assertLess((fit["B"].matrix_world.translation - Vector((1, 1, 0))).length, 1e-5)
+        self.assertEqual(fit["B"].parent, fit["A"])
+        self.assertEqual(source.location.x, 9)
+        self.assertNotEqual(source.data, fit["B"].data)
+        self.assertEqual(source.data.vertices[0].co, fit["B"].data.vertices[0].co)
+        with self.assertRaises(ValueError):
+            build_preview(parts, name="Fit")
+
+    def test_assembly_preflight(self):
+        source = mesh(A, [(0, 1, 2, 3)])
+        row = dict(id="A", object=source.name, parent=None, approved=True,
+                   location_m=[0]*3, rotation_deg=[0]*3, explode_world_m=[0]*3)
+        for rows in ([row, row], [dict(row, parent="A")], [dict(row, parent="missing")],
+                     [dict(row, approved=False)], [dict(row, object="unknown")],
+                     [dict(row, rotation_deg=[0, float("nan"), 0])]):
+            with self.assertRaises(ValueError):
+                build_preview(rows)
+            self.assertIsNone(bpy.data.collections.get("AssemblyPreview"))
+
     def setUp(self):
         bpy.ops.wm.read_factory_settings(use_empty=True)
 

@@ -8,6 +8,20 @@
 
 ---
 
+## v1.4.0 — 先拆件确认，再由 AI 复装
+
+新建精密机械装配时，以下五步分别展示成果并等待用户明确确认。局部返修沿用已确认的参考。
+
+1. 整机六视图，确认比例和姿态。
+2. 编号爆炸图与零件清单，单列推测的内部结构。
+3. 逐件拆到造型子件和基础几何体，复杂件出独立六视图，简单件标截面尺寸。
+4. 逐件建模，展示独立白模、线框和爆炸预览。用户确认后，AI 按清单复装。
+5. 整机同机位六视图复验，检查接缝、装配间隙和运动干涉。按编号返修，确认后再做最终拓扑优化、UV、材质、绑定和导出。
+
+[流程与示例](assets/mechanical_assembly.md)配有 [Blender 脚本](assets/assembly_preview.py)。输入零件父级和已确认的局部位姿，分别生成静态零件的爆炸与装配副本。爆炸位移单独保存，隐藏连接关系仍需参考依据。
+
+[查看发布说明](https://github.com/MaverickChou/tokusatsu-blender-skill/releases/tag/v1.4.0)
+
 ## v1.3.0 — 驱动器返修与玻璃视窗检查
 
 返修现有装配时，先读[腰带与驱动器清单](assets/anatomy/belts_drivers.md)和[拓扑指南](assets/quad_topology_guide.md)。下列步骤需要结合具体模型检查，仓库回归测试不覆盖单个成品的验收。
@@ -119,6 +133,8 @@ tokusatsu-blender-skill/
 ├── LICENSE                               # MIT 开源协议
 ├── gallery/                              # 实战案例效果图（真剑丸 & 书道手机）
 └── assets/
+    ├── mechanical_assembly.md
+    ├── assembly_preview.py
     ├── triview_prompt_templates.md       # 正交三视图 / 六视图生成提示词模板
     ├── voxel_quad_pipeline.py            # 六视图体素高模、去抖动转角优化、类棋盘格四边化与六角度出图工具
     ├── quad_topology_guide.md            # 关节/拐角环绕布线、极点管理、3-to-1/4-to-2 减线与硬表面拓扑指南
